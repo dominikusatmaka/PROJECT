@@ -290,3 +290,181 @@ ggplot(
   )
 ```
 
+
+```{r}
+baltimore_homicides <- homicides %>%
+  filter(city_name == "Baltimore, MD")
+
+# three race groups with the highest number of homicides
+top_races <- baltimore_homicides %>%
+  count(victim_race, sort = TRUE) %>%
+  slice_head(n = 3)
+
+top_races
+
+baltimore_map <- baltimore_homicides %>%
+  semi_join(top_races, by = "victim_race") %>%
+  mutate(
+    status = case_when(
+      disposition == "Closed by arrest" ~ "Solved",
+      disposition %in% c("Closed without arrest",
+                         "Open/No arrest") ~ "Unsolved",
+      TRUE ~ NA_character_
+    )
+  ) %>%
+  filter(!is.na(status), !is.na(lon), !is.na(lat))
+
+# sub-city geography: census tracts of Baltimore city (county FIPS 510)
+options(tigris_use_cache = TRUE)
+
+baltimore_tracts <- tigris::tracts(
+  state = "MD",
+  county = "510",
+  year = 2020,
+  class = "sf"
+)
+
+# points use the same coordinate system as the tract layer
+baltimore_sf <- baltimore_map %>%
+  st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) %>%
+  st_transform(st_crs(baltimore_tracts))
+```
+
+```{r, fig.width = 9, fig.height = 5.5}
+ggplot() +
+  geom_sf(
+    data = baltimore_tracts,
+    fill = "grey95",
+    color = "grey70",
+    linewidth = 0.2
+  ) +
+  geom_sf(
+    data = baltimore_sf,
+    aes(color = victim_race),
+    alpha = 0.65,
+    size = 1.2
+  ) +
+  facet_wrap(~status) +
+  labs(
+    title = "Homicide locations in Baltimore, Maryland",
+    subtitle = "Three race groups with the most homicides; census tracts as base layer",
+    color = "Victim race"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    strip.text = element_text(face = "bold"),
+    axis.text = element_blank(),
+    panel.grid = element_blank()
+  )
+```
+
+Summary numbers used for the interpretation:
+
+```{r}
+baltimore_map %>%
+  count(victim_race, status) %>%
+  pivot_wider(names_from = status, values_from = n, values_fill = 0) %>%
+  mutate(total = Solved + Unsolved,
+         pct_unsolved = round(100 * Unsolved / total, 1)) %>%
+  knitr::kable()
+```
+
+### Interpretation of the map
+
+The three race groups with the most homicides in Baltimore are Black (2,596 victims), White (157), and Hispanic (57); together they cover 2,810 cases that have a known location and a clear solved/unsolved status. Black victims make up about 92% of all homicides in the city (2,596 of 2,827), so Black victims dominate both panels simply because of their very large number, and the points of White and Hispanic victims are only a small fraction of the dots on the map.
+
+The "Unsolved" panel is clearly denser than the "Solved" panel (1,817 vs. 993 cases), which matches the city-wide result in Section 3 (about two-thirds of homicides are unsolved). The proportion of unsolved cases differs by victim race: 66.3% for Black victims (1,720 of 2,596), 52.6% for Hispanic victims (30 of 57), and 42.7% for White victims (67 of 157). In other words, among the three groups, homicides with Black victims were the least likely to end with an arrest, while for White victims the majority of cases were solved.
+
+Spatially, the points are not spread evenly over the city. They form clusters in the central part of the city, while the far south and some outer edges have only few points. Because the locations of homicides follow where people live and the underlying neighborhood conditions, the map is descriptive only: it shows where cases occurred and which are unsolved, but it cannot by itself explain why clearance differs between areas or between racial groups. The groups with small numbers (Hispanic, White) also have wider uncertainty, so their percentages should be read cautiously.
+
+## Choice 2: Monthly homicides in Baltimore
+
+```{r}
+homicides <- homicides %>%
+  mutate(date = ymd(as.character(reported_date)))
+
+baltimore_monthly <- homicides %>%
+  filter(city == "Baltimore") %>%
+  mutate(month = floor_date(date, unit = "month")) %>%
+  count(month, name = "homicides") %>%
+  mutate(
+    season = if_else(month(month) %in% c(11, 12, 1, 2, 3, 4),
+                     "Colder months (Nov-Apr)",
+                     "Warmer months (May-Oct)")
+  )
+
+freddie_gray_arrest <- ymd("20150412")
+```
+
+```{r, fig.width = 9, fig.height = 5}
+ggplot(baltimore_monthly, aes(x = month, y = homicides)) +
+  geom_col(aes(fill = season), width = 25) +
+  geom_smooth(
+    method = "loess",
+    formula = y ~ x,
+    se = FALSE,
+    color = "black",
+    linewidth = 0.9
+  ) +
+  geom_vline(
+    xintercept = freddie_gray_arrest,
+    linetype = "dashed",
+    linewidth = 0.7
+  ) +
+  annotate(
+    "text",
+    x = freddie_gray_arrest - 40,
+    y = max(baltimore_monthly$homicides),
+    label = "Arrest of Freddie Gray",
+    angle = 90,
+    vjust = -0.3,
+    hjust = 1
+  ) +
+  scale_fill_manual(
+    values = c("Colder months (Nov-Apr)" = "lightblue",
+               "Warmer months (May-Oct)" = "orange")
+  ) +
+  scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
+  labs(
+    title = "Monthly homicides in Baltimore",
+    x = NULL,
+    y = "Number of homicides per month",
+    fill = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "top",
+    panel.grid.minor = element_blank()
+  )
+```
+
+Summary numbers used for the interpretation:
+
+```{r}
+# warm vs cold months
+baltimore_monthly %>%
+  group_by(season) %>%
+  summarize(months = n(),
+            mean_homicides = round(mean(homicides), 1),
+            median_homicides = median(homicides)) %>%
+  knitr::kable()
+
+# before vs after the arrest (April 2015 itself excluded)
+baltimore_monthly %>%
+  filter(month != ymd("2015-04-01")) %>%
+  mutate(period = if_else(month < ymd("2015-04-01"),
+                          "Before April 2015", "After April 2015")) %>%
+  group_by(period) %>%
+  summarize(months = n(),
+            mean_homicides = round(mean(homicides), 1)) %>%
+  knitr::kable()
+```
+
+### Interpretation of the time series
+
+Baltimore recorded about 21 homicides per month on average (range 7 to 45) between January 2007 and December 2017. Two patterns are visible. First, there is a seasonal pattern: warmer months (May-October) averaged about 23.7 homicides per month versus about 19.1 in colder months (November-April). Averaged by calendar month, July was the highest (about 26 per month) and February the lowest (about 15). This is consistent with the commonly reported summer increase in violent crime, although this plot cannot tell us the cause.
+
+Second, there is a clear change in the long-term level. From 2007 to 2014 the smooth line shows a slow decline (annual totals went from 280 in 2007 to 211 in 2014). Starting around the time of Freddie Gray's arrest in April 2015, monthly homicides jumped: the average was about 18.9 per month before April 2015 and about 29.0 per month afterwards, with a peak of 45 in July 2015, and the annual totals stayed high (342 in 2015, 320 in 2016, and 340 in 2017). The higher level persisted through the end of the data rather than returning quickly to the earlier baseline.
+
+This is an observational, descriptive comparison. The timing of the increase coincides with the arrest, Freddie Gray's death, and the unrest that followed, but the plot alone cannot show that these events caused the rise, because other changes in the city happened at the same time. The seasonal shading also shows that the post-2015 increase is larger than the usual summer-versus-winter difference, so it is not explained by seasonality alone.
