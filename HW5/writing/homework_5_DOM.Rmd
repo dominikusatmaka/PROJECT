@@ -21,6 +21,8 @@ library(broom)
 library(lubridate)
 library(scales)
 library(sf)
+library(tigris)
+library(patchwork)
 ```
 
 # Section 1: read the data from Washington Post Homicide Repocitory and create city_name column
@@ -112,9 +114,6 @@ From plot above we can see the distribution of unsolved cases of homicides of ea
 ## HOMEWORK 5
 
 ```{r}
-library(sf)
-library(tigris)
-library(patchwork)
 
 baltimore_homicides <- homicides %>%
   filter(city_name == "Baltimore, MD")
@@ -296,7 +295,6 @@ ggplot(
 baltimore_homicides <- homicides %>%
   filter(city_name == "Baltimore, MD")
 
-# three race groups with the highest number of homicides
 top_races <- baltimore_homicides %>%
   count(victim_race, sort = TRUE) %>%
   slice_head(n = 3)
@@ -315,7 +313,6 @@ baltimore_map <- baltimore_homicides %>%
   ) %>%
   filter(!is.na(status), !is.na(lon), !is.na(lat))
 
-# sub-city geography: census tracts of Baltimore city (county FIPS 510)
 options(tigris_use_cache = TRUE)
 
 baltimore_tracts <- tigris::tracts(
@@ -325,7 +322,6 @@ baltimore_tracts <- tigris::tracts(
   class = "sf"
 )
 
-# points use the same coordinate system as the tract layer
 baltimore_sf <- baltimore_map %>%
   st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) %>%
   st_transform(st_crs(baltimore_tracts))
