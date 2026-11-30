@@ -20,6 +20,7 @@ library(tidyr)
 library(broom)
 library(lubridate)
 library(scales)
+library(sf)
 ```
 
 # Section 1: read the data from Washington Post Homicide Repocitory and create city_name column
