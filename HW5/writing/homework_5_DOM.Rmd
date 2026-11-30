@@ -114,6 +114,7 @@ From plot above we can see the distribution of unsolved cases of homicides of ea
 
 ## HOMEWORK 5
 
+## Map of homicide locations in Baltimore, MD
 ```{r}
 baltimore_homicides <- homicides %>%
   filter(city_name == "Baltimore, MD")
@@ -145,7 +146,7 @@ baltimore_sf <- baltimore_map %>%
 
 ```{r, fig.width = 9, fig.height = 5.5}
 ggplot() +
-  geom_sf(data = baltimore_tracts, fill = "grey95", color = "grey70", linewidth = 0.2) +
+  geom_sf(data = baltimore_tracts, fill = "grey95", color = "black", linewidth = 0.2) +
   geom_sf(data = baltimore_sf, aes(color = victim_race), alpha = 0.65, size = 1.2) +
   facet_wrap(~status) +
   labs(
@@ -157,8 +158,6 @@ ggplot() +
     axis.text = element_blank(), panel.grid = element_blank())
 ```
 
-Summary numbers used for the interpretation:
-
 ```{r}
 baltimore_map %>%
   count(victim_race, status) %>%
@@ -168,15 +167,9 @@ baltimore_map %>%
   knitr::kable()
 ```
 
-### Interpretation of the map
+The three race groups with the most homicides in Baltimore are Black (2,596 victims), White (157), and Hispanic (57), with a total of 2,810 cases that have known locations and clear solved or unsolved status. Black victims represent about 92% of all homicides in the city (2,596 of 2,827), so they dominate both panels because of the much larger number of cases, while White and Hispanic victims only represent a small number of points on the map. The Unsolved panel is clearly denser than the Solved panel (1,817 vs. 993 cases), which is similar to the city-wide result in Section 3, where about two-thirds of homicides are unsolved. The proportion of unsolved cases is also different by race, with 66.3% for Black victims (1,720 of 2,596), 52.6% for Hispanic victims (30 of 57), and 42.7% for White victims (67 of 157). This means that among these three groups, homicides with Black victims were less likely to be solved, while White victims had a higher proportion of solved cases. Spatially, the homicide points are not evenly distributed across the city, with more clusters in the central part of Baltimore and fewer cases in the far south and some outer areas. Because homicide locations are related to where people live and neighborhood conditions, the map is mainly descriptive and cannot explain why clearance rates are different across areas or racial groups. The Hispanic and White groups also have smaller numbers of cases, so their percentages should be interpreted with more caution.
 
-The three race groups with the most homicides in Baltimore are Black (2,596 victims), White (157), and Hispanic (57); together they cover 2,810 cases that have a known location and a clear solved/unsolved status. Black victims make up about 92% of all homicides in the city (2,596 of 2,827), so Black victims dominate both panels simply because of their very large number, and the points of White and Hispanic victims are only a small fraction of the dots on the map.
-
-The "Unsolved" panel is clearly denser than the "Solved" panel (1,817 vs. 993 cases), which matches the city-wide result in Section 3 (about two-thirds of homicides are unsolved). The proportion of unsolved cases differs by victim race: 66.3% for Black victims (1,720 of 2,596), 52.6% for Hispanic victims (30 of 57), and 42.7% for White victims (67 of 157). In other words, among the three groups, homicides with Black victims were the least likely to end with an arrest, while for White victims the majority of cases were solved.
-
-Spatially, the points are not spread evenly over the city. They form clusters in the central part of the city, while the far south and some outer edges have only few points. Because the locations of homicides follow where people live and the underlying neighborhood conditions, the map is descriptive only: it shows where cases occurred and which are unsolved, but it cannot by itself explain why clearance differs between areas or between racial groups. The groups with small numbers (Hispanic, White) also have wider uncertainty, so their percentages should be read cautiously.
-
-## Choice 2: Monthly homicides in Baltimore
+## Monthly homicides in Baltimore
 
 ```{r}
 homicides <- homicides %>%
@@ -212,8 +205,6 @@ ggplot(baltimore_monthly, aes(x = month, y = homicides)) +
   theme(legend.position = "top", panel.grid.minor = element_blank())
 ```
 
-Summary numbers used for the interpretation:
-
 ```{r}
 # warm vs cold months
 baltimore_monthly %>%
@@ -231,8 +222,6 @@ baltimore_monthly %>%
   summarize(months = n(), mean_homicides = round(mean(homicides), 1)) %>%
   knitr::kable()
 ```
-
-### Interpretation of the time series
 
 Baltimore recorded about 21 homicides per month on average (range 7 to 45) between January 2007 and December 2017. Two patterns are visible. First, there is a seasonal pattern: warmer months (May-October) averaged about 23.7 homicides per month versus about 19.1 in colder months (November-April). Averaged by calendar month, July was the highest (about 26 per month) and February the lowest (about 15). This is consistent with the commonly reported summer increase in violent crime, although this plot cannot tell us the cause.
 
