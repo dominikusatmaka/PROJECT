@@ -125,24 +125,17 @@ top_races
 
 baltimore_map <- baltimore_homicides %>%
   semi_join(top_races, by = "victim_race") %>%
-  mutate(
-    status = case_when(
-      disposition == "Closed by arrest" ~ "Solved",
-      disposition %in% c("Closed without arrest",
-                         "Open/No arrest") ~ "Unsolved",
-      TRUE ~ NA_character_
-    )
-  ) %>%
+  mutate(status = case_when(
+    disposition == "Closed by arrest" ~ "Solved",
+    disposition %in% c("Closed without arrest",
+                       "Open/No arrest") ~ "Unsolved",
+    TRUE ~ NA_character_)) %>%
   filter(!is.na(status), !is.na(lon), !is.na(lat))
 
 options(tigris_use_cache = TRUE)
 
-baltimore_tracts <- tigris::tracts(
-  state = "MD",
-  county = "510",
-  year = 2020,
-  class = "sf"
-)
+baltimore_tracts <- tigris::tracts(state = "MD",
+  county = "510", year = 2020, class = "sf")
 
 baltimore_sf <- baltimore_map %>%
   st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) %>%
@@ -151,31 +144,16 @@ baltimore_sf <- baltimore_map %>%
 
 ```{r, fig.width = 9, fig.height = 5.5}
 ggplot() +
-  geom_sf(
-    data = baltimore_tracts,
-    fill = "grey95",
-    color = "grey70",
-    linewidth = 0.2
-  ) +
-  geom_sf(
-    data = baltimore_sf,
-    aes(color = victim_race),
-    alpha = 0.65,
-    size = 1.2
-  ) +
+  geom_sf(data = baltimore_tracts, fill = "grey95", color = "grey70", linewidth = 0.2) +
+  geom_sf(data = baltimore_sf, aes(color = victim_race), alpha = 0.65, size = 1.2) +
   facet_wrap(~status) +
   labs(
     title = "Homicide locations in Baltimore, Maryland",
     subtitle = "Three race groups with the most homicides; census tracts as base layer",
-    color = "Victim race"
-  ) +
+    color = "Victim race") +
   theme_minimal() +
-  theme(
-    legend.position = "bottom",
-    strip.text = element_text(face = "bold"),
-    axis.text = element_blank(),
-    panel.grid = element_blank()
-  )
+  theme(legend.position = "bottom", strip.text = element_text(face = "bold"),
+    axis.text = element_blank(), panel.grid = element_blank())
 ```
 
 Summary numbers used for the interpretation:
@@ -207,11 +185,9 @@ baltimore_monthly <- homicides %>%
   filter(city == "Baltimore") %>%
   mutate(month = floor_date(date, unit = "month")) %>%
   count(month, name = "homicides") %>%
-  mutate(
-    season = if_else(month(month) %in% c(11, 12, 1, 2, 3, 4),
+  mutate(season = if_else(month(month) %in% c(11, 12, 1, 2, 3, 4),
                      "Colder months (Nov-Apr)",
-                     "Warmer months (May-Oct)")
-  )
+                     "Warmer months (May-Oct)"))
 
 freddie_gray_arrest <- ymd("20150412")
 ```
@@ -219,43 +195,20 @@ freddie_gray_arrest <- ymd("20150412")
 ```{r, fig.width = 9, fig.height = 5}
 ggplot(baltimore_monthly, aes(x = month, y = homicides)) +
   geom_col(aes(fill = season), width = 25) +
-  geom_smooth(
-    method = "loess",
-    formula = y ~ x,
-    se = FALSE,
-    color = "black",
-    linewidth = 0.9
-  ) +
-  geom_vline(
-    xintercept = freddie_gray_arrest,
-    linetype = "dashed",
-    linewidth = 0.7
-  ) +
-  annotate(
-    "text",
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE, color = "black", linewidth = 0.9) +
+  geom_vline(xintercept = freddie_gray_arrest, linetype = "dashed", linewidth = 0.7) +
+  annotate("text",
     x = freddie_gray_arrest - 40,
     y = max(baltimore_monthly$homicides),
     label = "Arrest of Freddie Gray",
-    angle = 90,
-    vjust = -0.3,
-    hjust = 1
-  ) +
+    angle = 90, vjust = -0.3, hjust = 1) +
   scale_fill_manual(
     values = c("Colder months (Nov-Apr)" = "lightblue",
-               "Warmer months (May-Oct)" = "orange")
-  ) +
+               "Warmer months (May-Oct)" = "orange")) +
   scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
-  labs(
-    title = "Monthly homicides in Baltimore",
-    x = NULL,
-    y = "Number of homicides per month",
-    fill = NULL
-  ) +
+  labs(title = "Monthly homicides in Baltimore", x = NULL, y = "Number of homicides per month", fill = NULL) +
   theme_minimal() +
-  theme(
-    legend.position = "top",
-    panel.grid.minor = element_blank()
-  )
+  theme(legend.position = "top", panel.grid.minor = element_blank())
 ```
 
 Summary numbers used for the interpretation:
@@ -264,8 +217,7 @@ Summary numbers used for the interpretation:
 # warm vs cold months
 baltimore_monthly %>%
   group_by(season) %>%
-  summarize(months = n(),
-            mean_homicides = round(mean(homicides), 1),
+  summarize(months = n(), mean_homicides = round(mean(homicides), 1),
             median_homicides = median(homicides)) %>%
   knitr::kable()
 
@@ -275,8 +227,7 @@ baltimore_monthly %>%
   mutate(period = if_else(month < ymd("2015-04-01"),
                           "Before April 2015", "After April 2015")) %>%
   group_by(period) %>%
-  summarize(months = n(),
-            mean_homicides = round(mean(homicides), 1)) %>%
+  summarize(months = n(), mean_homicides = round(mean(homicides), 1)) %>%
   knitr::kable()
 ```
 
