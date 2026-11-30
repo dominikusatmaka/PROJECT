@@ -2,6 +2,7 @@
 title: "Homework 5 ERHS 565"
 author: "Dominikus Atmaka"
 date: "November 11"
+output: word_document
 ---
 
 ```{r setup, include = FALSE}
